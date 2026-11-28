@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DICTATE v1 — Intelligent Speech Workspace</title>
+<style>
+:root{--bg:#04050d;--navy:#0a1030;--blue:#38bdf8;--violet:#a78bfa;--text:#e8ecff;--mute:#8a93bd;--line:rgba(140,160,255,.16);--glass:rgba(16,22,56,.55);--ok:#34d399;--warn:#fbbf24;--bad:#fb7185}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--text);background:radial-gradient(1200px 700px at 12% -10%,#16215c 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#2a1370 0%,transparent 55%),var(--bg);background-attachment:fixed;padding:20px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:46px;height:46px;border-radius:14px;background:conic-gradient(from 210deg,var(--blue),var(--violet),var(--blue));display:grid;place-items:center;box-shadow:0 0 28px rgba(120,140,255,.5)}
+.logo i{width:18px;height:18px;border-radius:50%;background:var(--bg)}
+h1{font-size:1.7rem;letter-spacing:.04em;font-weight:700;line-height:1.1}
+h1 span{background:linear-gradient(90deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:.9rem}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);font-size:.82rem}
+.pill b{font-weight:500;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+[data-s=ok] .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+[data-s=warn] .dot{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+[data-s=bad] .dot{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+[data-s=live] .dot{background:var(--blue);box-shadow:0 0 12px var(--blue);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.35}}
+#banner{display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;border:1px solid;font-size:.92rem;align-items:center;justify-content:space-between;gap:12px}
+#banner.show{display:flex}
+#banner.error{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.5)}
+#banner.warn{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45)}
+#banner.info{background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.45)}
+#banner button{background:none;border:0;color:inherit;font-size:1.3rem;cursor:pointer}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+button.t{font:inherit;font-size:.86rem;color:var(--text);background:rgba(120,140,255,.1);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;transition:.15s}
+button.t:hover:not(:disabled){border-color:var(--blue);background:rgba(56,189,248,.16)}
+button.t:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+textarea{display:block;width:100%;height:min(52vh,460px);min-height:260px;resize:vertical;background:transparent;border:0;color:var(--text);font:inherit;font-size:1.08rem;line-height:1.7;padding:18px 20px}
+textarea::placeholder{color:#5b638c}
+#live{min-height:46px;padding:10px 20px;border-top:1px dashed var(--line);color:var(--blue);font-style:italic;font-size:.98rem}
+#live:empty::before{content:"Live preview appears here while you speak.";color:#5b638c}
+.foot{display:flex;flex-wrap:wrap;gap:18px;padding:11px 20px;border-top:1px solid var(--line);color:var(--mute);font-size:.84rem}
+.foot b{color:var(--text);font-variant-numeric:tabular-nums}
+.side{display:grid;gap:18px}
+.card{padding:18px}
+.rec{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;font:inherit;font-weight:600;font-size:1.05rem;color:#fff;padding:16px;border:0;border-radius:16px;cursor:pointer;background:linear-gradient(120deg,#2563eb,#7c3aed);box-shadow:0 0 32px rgba(99,102,241,.5);transition:.2s}
+.rec:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 44px rgba(124,58,237,.7)}
+.rec:disabled{opacity:.45;cursor:not-allowed}
+.rec.on{background:linear-gradient(120deg,#e11d48,#7c3aed);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.6)}100%{box-shadow:0 0 0 22px rgba(225,29,72,0)}}
+.rec svg{width:22px;height:22px;fill:currentColor}
+.meter{height:8px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden;margin:14px 0 4px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--violet));transition:width .08s}
+label.f{display:block;margin-top:14px;font-size:.84rem;color:var(--mute)}
+select{width:100%;margin-top:6px;font:inherit;color:var(--text);background:#0b1236;border:1px solid var(--line);border-radius:10px;padding:10px}
+.sw{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.9rem;cursor:pointer}
+.sw input{accent-color:#7c6cff;width:17px;height:17px}
+h2{font-size:.98rem;margin-bottom:10px}
+.keys{display:grid;gap:9px;font-size:.88rem}
+.keys div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+kbd{font:inherit;font-size:.76rem;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.06);white-space:nowrap}
+.note ul{padding-left:18px;font-size:.84rem;color:var(--mute);display:grid;gap:7px}
+.note b{color:var(--text);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#121a45;border:1px solid var(--blue);padding:10px 18px;border-radius:12px;font-size:.9rem;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.side{order:-1}}
+@media(max-width:520px){body{padding:12px}h1{font-size:1.4rem}textarea{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo"><i></i></div><div><h1><span>DICTATE v1</span></h1><div class="sub">Intelligent Speech Workspace</div></div></div>
+  <div class="pills" aria-label="System status">
+    <div class="pill" id="pMic" data-s=""><span class="dot"></span><b>Microphone</b><span id="tMic">Idle</span></div>
+    <div class="pill" id="pNet" data-s=""><span class="dot"></span><b>Connection</b><span id="tNet">Checking</span></div>
+    <div class="pill" id="pRec" data-s=""><span class="dot"></span><b>Recognition</b><span id="tRec">Stopped</span></div>
+  </div>
+</header>
+
+<div id="banner" role="alert"><span id="bmsg"></span><button id="bx" aria-label="Dismiss">&times;</button></div>
+
+<div class="grid">
+  <section class="panel">
+    <div class="bar">
+      <button class="t" id="bCopy">Copy all</button>
+      <button class="t" id="bDown">Download TXT</button>
+      <button class="t" id="bUndo" disabled>Undo</button>
+      <button class="t" id="bClear">Clear</button>
+    </div>
+    <textarea id="ed" spellcheck="true" placeholder="Press Start recording and begin speaking, or just type here. Everything stays editable while you record."></textarea>
+    <div id="live" aria-live="polite"></div>
+    <div class="foot"><span>Words <b id="wc">0</b></span><span>Characters <b id="cc">0</b></span><span id="langNow"></span></div>
+  </section>
+
+  <aside class="side">
+    <div class="panel card">
+      <button class="rec" id="bRec"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2z"/></svg><span id="recTxt">Start recording</span></button>
+      <div class="meter"><i id="lvl"></i></div>
+      <label class="f" for="lang">Language</label>
+      <select id="lang">
+        <option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+        <option value="ta-IN">Tamil</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option><option value="ml-IN">Malayalam</option>
+        <option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option>
+      </select>
+      <label class="sw"><input type="checkbox" id="oPunct" checked> Auto punctuation (English also hears “comma”, “period”, “question mark”, “new line”)</label>
+      <label class="sw"><input type="checkbox" id="oScroll" checked> Auto-scroll to newest text</label>
+    </div>
+
+    <div class="panel card">
+      <h2>Keyboard shortcuts</h2>
+      <div class="keys">
+        <div><span>Start / stop recording</span><kbd>Ctrl + Shift + S</kbd></div>
+        <div><span>Copy transcript</span><kbd>Ctrl + Shift + C</kbd></div>
+        <div><span>Clear transcript</span><kbd>Ctrl + Shift + X</kbd></div>
+      </div>
+    </div>
+
+    <div class="panel card note">
+      <h2>Before you rely on it</h2>
+      <ul>
+        <li><b>Use Chrome or Edge.</b> Other browsers have limited or no support.</li>
+        <li>Recognition usually <b>needs internet</b>. Offline recognition is not guaranteed.</li>
+        <li>Audio may be <b>processed by your browser’s speech provider</b> (for example Google in Chrome, Microsoft in Edge).</li>
+        <li>Accuracy and speed depend on your browser, network, microphone and chosen language.</li>
+        <li>This app <b>does not use the RTX GPU</b> for transcription.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ed = $("#ed"), live = $("#live"), langSel = $("#lang"), bRec = $("#bRec"), bUndo = $("#bUndo");
+
+  let rec = null, want = false, stream = null, actx = null, raf = 0;
+  let restartT = 0, restarts = 0, lastStart = 0, bannerT = 0, toastT = 0;
+  const history = []; let prev = "", pending = false, editT = 0;
+
+  /* ---------- UI helpers ---------- */
+  function pill(id, state, text) { $("#p" + id).dataset.s = state; $("#t" + id).textContent = text; }
+  function banner(text, type = "error", sticky = false) {
+    const b = $("#banner"); $("#bmsg").textContent = text; b.className = "show " + type;
+    clearTimeout(bannerT); if (!sticky) bannerT = setTimeout(hideBanner, 7000);
+  }
+  function hideBanner() { $("#banner").className = ""; }
+  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1800); }
+  function stats() {
+    const v = ed.value, w = v.trim() ? v.trim().split(/\s+/).length : 0;
+    $("#wc").textContent = w.toLocaleString(); $("#cc").textContent = v.length.toLocaleString();
+    bUndo.disabled = history.length === 0 && !pending;
+  }
+  function ui() {
+    const on = want;
+    bRec.classList.toggle("on", on);
+    $("#recTxt").textContent = on ? "Stop recording" : "Start recording";
+    if (!on) { live.textContent = ""; $("#lvl").style.width = "0"; }
+  }
+  function scrollEnd() { if ($("#oScroll").checked) ed.scrollTop = ed.scrollHeight; }
+  function setLangLabel() { $("#langNow").textContent = "Language: " + langSel.selectedOptions[0].textContent + " (" + langSel.value + ")"; }
+
+  /* ---------- Transcript + undo ---------- */
+  function snapshot() { if (history[history.length - 1] !== ed.value) history.push(ed.value); if (history.length > 100) history.shift(); }
+  function setText(v, keepCaret) {
+    snapshot();
+    const s = ed.selectionStart, e = ed.selectionEnd, focused = document.activeElement === ed;
+    ed.value = v; prev = v; pending = false;
+    if (keepCaret && focused) ed.setSelectionRange(s, e);
+    stats(); scrollEnd();
+  }
+  ed.addEventListener("input", () => {
+    if (!pending) { history.push(prev); if (history.length > 100) history.shift(); pending = true; }
+    clearTimeout(editT); editT = setTimeout(() => { pending = false; prev = ed.value; stats(); }, 900);
+    stats();
+  });
+  function undo() {
+    clearTimeout(editT); pending = false;
+    if (!history.length) return toast("Nothing to undo");
+    const v = history.pop(); ed.value = v; prev = v; stats(); toast("Undone");
+  }
+  function punctuate(t, before) {
+    const en = langSel.value.startsWith("en");
+    if (en) {
+      t = t.replace(/\s*\bquestion mark\b/gi, "?").replace(/\s*\bexclamation (?:mark|point)\b/gi, "!")
+           .replace(/\s*\bcomma\b/gi, ",").replace(/\s*\b(?:full stop|period)\b/gi, ".")
+           .replace(/\s*\b(?:new line|new paragraph)\b\s*/gi, "\n").replace(/\bi\b(?=[\s',.!?]|$)/g, "I");
+    }
+    t = t.trim(); if (!t) return t;
+    if (en) {
+      t = t.replace(/([^\s,.!?])\s+(but|however|although|whereas)\b/gi, "$1, $2");
+      t = t.replace(/^(yes|no|well|okay|ok|hello|hi|hey|thanks|thank you|actually|however|firstly|secondly|finally)\b(?![,.!?])\s+/i, "$1, ");
+    }
+    const atStart = !before.trim() || /[.!?।\n]\s*$/.test(before);
+    if (atStart) t = t.charAt(0).toUpperCase() + t.slice(1);
+    t = t.replace(/([.!?]\s+)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase());
+    if (!/[.!?।,\n]$/.test(t)) {
+      const isQ = en ? /^(what|why|how|when|where|who|whom|whose|which|is|are|am|was|were|do|does|did|can|could|would|will|shall|should|may|might|have|has)\b/i.test(t)
+                     : /^(क्या|कैसे|क्यों|कहाँ|कब|कौन)/.test(t);
+      t += isQ ? "?" : (langSel.value.startsWith("hi") ? "।" : ".");
+    }
+    return t;
+  }
+  function append(txt) {
+    txt = txt.trim(); if (!txt) return;
+    const v = ed.value;
+    if ($("#oPunct").checked) txt = punctuate(txt, v);
+    const sep = !v || /\s$/.test(v) || /^\n/.test(txt) ? "" : " ";
+    setText(v + sep + txt, true);
+  }
+
+  /* ---------- Microphone ---------- */
+  async function openMic() {
+    if (stream) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { pill("Mic", "warn", "Unavailable"); return true; } // recognition can still prompt itself
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      pill("Mic", "ok", "Ready");
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const an = actx.createAnalyser(); an.fftSize = 512;
+        actx.createMediaStreamSource(stream).connect(an);
+        const buf = new Uint8Array(an.fftSize);
+        (function loop() {
+          an.getByteTimeDomainData(buf); let sum = 0;
+          for (const x of buf) { const d = (x - 128) / 128; sum += d * d; }
+          $("#lvl").style.width = Math.min(100, Math.sqrt(sum / buf.length) * 320) + "%";
+          raf = requestAnimationFrame(loop);
+        })();
+      } catch (_) { /* meter is optional */ }
+      return true;
+    } catch (e) {
+      const n = e && e.name;
+      if (n === "NotAllowedError" || n === "SecurityError") { pill("Mic", "bad", "Blocked"); banner("Microphone permission denied. Click the lock icon in the address bar, allow the microphone for this site, then press Start again.", "error", true); }
+      else if (n === "NotFoundError" || n === "OverconstrainedError") { pill("Mic", "bad", "Not found"); banner("No microphone found. Connect one and check your system sound settings.", "error", true); }
+      else if (n === "NotReadableError") { pill("Mic", "bad", "In use"); banner("The microphone is busy or unavailable. Close other apps that use it and try again.", "error", true); }
+      else { pill("Mic", "bad", "Error"); banner("Could not access the microphone: " + (e && e.message || n || "unknown error"), "error", true); }
+      return false;
+    }
+  }
+  function closeMic() {
+    cancelAnimationFrame(raf);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (actx) { actx.close().catch(() => {}); actx = null; }
+    if (!$("#tMic").textContent.match(/Blocked|Not found|In use|Error|Unavailable/)) pill("Mic", "", "Idle");
+  }
+
+  /* ---------- Recognition ---------- */
+  function launch() {
+    if (rec || !want) return;                       // never run two instances
+    const r = new SR(); rec = r;
+    r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; r.lang = langSel.value;
+    r.onstart = () => { if (r !== rec) return; lastStart = Date.now(); pill("Rec", "live", "Listening"); pill("Mic", "live", "Listening"); };
+    r.onresult = e => {
+      if (r !== rec) return;
+      let fin = "", interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {   // resultIndex avoids re-adding old text
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += t; else interim += t;
+      }
+      if (fin) append(fin);
+      live.textContent = interim;
+      restarts = 0;
+    };
+    r.onerror = e => {
+      if (r !== rec) return;
+      switch (e.error) {
+        case "no-speech": banner("No speech detected. Check that the right microphone is selected and speak closer to it.", "warn"); break;
+        case "aborted": break;
+        case "not-allowed": case "service-not-allowed": fatal("Recognition is blocked. Allow microphone access for this site (or the browser’s speech service) and try again.", "Mic", "Blocked"); break;
+        case "audio-capture": fatal("No microphone could be captured. Connect a microphone and try again.", "Mic", "Not found"); break;
+        case "network": fatal(navigator.onLine ? "Recognition service unavailable. The browser’s speech provider could not be reached; try again shortly." : "Internet unavailable. Speech recognition needs a connection.", "Rec", "Offline"); break;
+        case "language-not-supported": fatal("This browser does not support the selected language. Pick another language.", "Rec", "Language"); break;
+        default: banner("Recognition error: " + e.error + ". Trying to continue.", "warn");
+      }
+    };
+    r.onend = () => {
+      if (r !== rec) return;
+      rec = null; live.textContent = "";
+      if (!want) { pill("Rec", "", "Stopped"); return; }
+      restarts = Date.now() - lastStart < 1500 ? restarts + 1 : 0;
+      if (restarts > 5) { fatal("Recording interrupted repeatedly and was stopped. Check your microphone and connection, then start again.", "Rec", "Interrupted"); return; }
+      pill("Rec", "warn", "Restarting");
+      restartT = setTimeout(launch, 200 + restarts * 300);   // auto-restart after silent timeouts or drops
+    };
+    try { r.start(); } catch (err) { rec = null; fatal("Could not start recognition: " + err.message, "Rec", "Error"); }
+  }
+  function fatal(msg, p, text) { stop(true); pill(p, "bad", text); banner(msg, "error", true); }
+  async function start() {
+    if (!SR) return banner("This browser does not support the Web Speech API. Use Chrome or Edge.", "error", true);
+    if (want) return;
+    if (!navigator.onLine) return banner("Internet unavailable. Speech recognition usually needs a connection.", "error");
+    hideBanner(); want = true; restarts = 0; ui();
+    if (rec) { const o = rec; rec = null; try { o.abort(); } catch (_) {} }
+    pill("Rec", "warn", "Starting");
+    const ok = await openMic();
+    if (!ok) { want = false; ui(); pill("Rec", "", "Stopped"); return; }
+    if (!want) { closeMic(); return; }                    // stopped while permission dialog was open
+    launch();
+  }
+  function stop(hard) {
+    want = false; clearTimeout(restartT);
+    if (rec) { const r = rec; try { hard ? r.abort() : r.stop(); } catch (_) {} if (hard) rec = null; }
+    closeMic(); ui();
+    if (!rec) pill("Rec", "", "Stopped");
+  }
+  const toggle = () => (want ? stop() : start());
+
+  /* ---------- Actions ---------- */
+  async function copy() {
+    const v = ed.value; if (!v) return toast("Nothing to copy");
+    try { await navigator.clipboard.writeText(v); }
+    catch (_) { const s = ed.selectionStart, e = ed.selectionEnd; ed.select(); document.execCommand("copy"); ed.setSelectionRange(s, e); }
+    toast("Transcript copied");
+  }
+  function download() {
+    if (!ed.value) return toast("Nothing to download");
+    const a = document.createElement("a"), d = new Date(), p = n => String(n).padStart(2, "0");
+    a.href = URL.createObjectURL(new Blob([ed.value], { type: "text/plain;charset=utf-8" }));
+    a.download = `dictate-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Download started");
+  }
+  function clearAll() { if (!ed.value) return toast("Already empty"); setText("", false); live.textContent = ""; toast("Cleared. Use Undo to restore."); }
+
+  /* ---------- Wiring ---------- */
+  bRec.onclick = toggle; $("#bCopy").onclick = copy; $("#bDown").onclick = download;
+  bUndo.onclick = undo; $("#bClear").onclick = clearAll; $("#bx").onclick = hideBanner;
+  langSel.onchange = () => {
+    setLangLabel(); try { localStorage.setItem("dictate.lang", langSel.value); } catch (_) {}
+    if (want && rec) { const r = rec; try { r.abort(); } catch (_) {} }   // onend restarts with the new language
+  };
+  ["oPunct", "oScroll"].forEach(id => $("#" + id).addEventListener("change", e => { try { localStorage.setItem("dictate." + id, e.target.checked ? "1" : "0"); } catch (_) {} }));
+  document.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey) return;
+    const act = { KeyS: toggle, KeyC: copy, KeyX: clearAll }[e.code];
+    if (act) { e.preventDefault(); act(); }
+  });
+  function net() { const on = navigator.onLine; pill("Net", on ? "ok" : "bad", on ? "Online" : "Offline"); }
+  window.addEventListener("online", () => { net(); banner("Back online.", "info"); });
+  window.addEventListener("offline", () => { net(); banner("Internet unavailable. Recognition may stop until the connection returns.", "warn"); });
+  window.addEventListener("beforeunload", () => stop(true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && want && !rec) launch(); });
+
+  /* ---------- Init ---------- */
+  try {
+    const l = localStorage.getItem("dictate.lang"); if (l && [...langSel.options].some(o => o.value === l)) langSel.value = l;
+    ["oPunct", "oScroll"].forEach(id => { const v = localStorage.getItem("dictate." + id); if (v !== null) $("#" + id).checked = v === "1"; });
+  } catch (_) {}
+  setLangLabel(); net(); stats(); ui(); pill("Rec", "", "Stopped");
+  if (!SR) {
+    bRec.disabled = true; $("#recTxt").textContent = "Not supported";
+    pill("Rec", "bad", "Unsupported"); pill("Mic", "bad", "Unsupported");
+    banner("This browser does not support the Web Speech API, so recording is disabled. Open DICTATE in Chrome or Edge. You can still type and edit text here.", "error", true);
+  } else if (location.protocol === "file:") {
+    banner("Tip: serve this page from http://localhost:8000 so the browser remembers microphone permission.", "info");
+  }
+})();
+</script>
+</body>
+</html>
